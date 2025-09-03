@@ -1,0 +1,335 @@
+<div class="manage-users-container">
+  <!-- Header Section -->
+  <div class="page-header">
+    <div class="header-left">
+      <h1>Gestion des Utilisateurs</h1>
+      <p class="subtitle">Gérez tous les utilisateurs de votre plateforme</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-secondary" (click)="exportUsers()">
+        <i class="icon-download"></i>
+        Exporter
+      </button>
+      <button class="btn-primary" (click)="openAddUserModal()">
+        <i class="icon-plus"></i>
+        Ajouter un utilisateur
+      </button>
+    </div>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon purple">
+        <i class="icon-users"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ totalUsers }}</h3>
+        <p>Total utilisateurs</p>
+        <small class="positive">+12% ce mois</small>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green">
+        <i class="icon-user-check"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ activeUsers }}</h3>
+        <p>Utilisateurs actifs</p>
+        <small class="positive">+8% ce mois</small>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon yellow">
+        <i class="icon-user-clock"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ newUsersToday }}</h3>
+        <p>Nouveaux aujourd'hui</p>
+        <small class="neutral">Aujourd'hui</small>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon red">
+        <i class="icon-user-x"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ blockedUsers }}</h3>
+        <p>Utilisateurs bloqués</p>
+        <small class="negative">À surveiller</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters Section -->
+  <div class="filters-section">
+    <div class="search-box">
+      <i class="icon-search"></i>
+      <input
+        type="text"
+        placeholder="Rechercher un utilisateur..."
+        [(ngModel)]="searchTerm"
+        (input)="filterUsers()"
+        class="search-input">
+    </div>
+    <div class="filter-controls">
+      <select [(ngModel)]="statusFilter" (change)="filterUsers()" class="filter-select">
+        <option value="">Tous les statuts</option>
+        <option value="active">Actif</option>
+        <option value="inactive">Inactif</option>
+        <option value="blocked">Bloqué</option>
+      </select>
+      <select [(ngModel)]="roleFilter" (change)="filterUsers()" class="filter-select">
+        <option value="">Tous les rôles</option>
+        <option value="admin">Administrateur</option>
+        <option value="teacher">Enseignant</option>
+        <option value="student">Étudiant</option>
+      </select>
+      <button class="btn-filter" (click)="resetFilters()">
+        <i class="icon-refresh"></i>
+        Réinitialiser
+      </button>
+    </div>
+  </div>
+
+  <!-- Users Table -->
+  <div class="table-container">
+    <div class="table-header">
+      <h3>Liste des Utilisateurs ({{ filteredUsers.length }})</h3>
+      <div class="table-actions">
+        <button class="btn-outline" (click)="selectAll()">
+          {{ allSelected ? 'Désélectionner tout' : 'Sélectionner tout' }}
+        </button>
+        <button class="btn-danger" (click)="deleteSelected()" [disabled]="selectedUsers.length === 0">
+          Supprimer sélectionnés
+        </button>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="users-table">
+        <thead>
+        <tr>
+          <th>
+            <input type="checkbox" [checked]="allSelected" (change)="toggleSelectAll()">
+          </th>
+          <th (click)="sortBy('name')" class="sortable">
+            Nom
+            <i class="sort-icon" [class.active]="sortField === 'name'"></i>
+          </th>
+          <th (click)="sortBy('email')" class="sortable">
+            Email
+            <i class="sort-icon" [class.active]="sortField === 'email'"></i>
+          </th>
+          <th>Rôle</th>
+          <th>Statut</th>
+          <th (click)="sortBy('createdAt')" class="sortable">
+            Date d'inscription
+            <i class="sort-icon" [class.active]="sortField === 'createdAt'"></i>
+          </th>
+          <th (click)="sortBy('lastLogin')" class="sortable">
+            Dernière connexion
+            <i class="sort-icon" [class.active]="sortField === 'lastLogin'"></i>
+          </th>
+          <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let user of paginatedUsers; trackBy: trackByUserId"
+            [class.selected]="isSelected(user.id)">
+          <td>
+            <input type="checkbox"
+                   [checked]="isSelected(user.id)"
+                   (change)="toggleUserSelection(user.id)">
+          </td>
+          <td>
+            <div class="user-info">
+              <img [src]="user.avatar || 'https://via.placeholder.com/32'"
+                   [alt]="user.name"
+                   class="user-avatar">
+              <div class="user-details">
+                <span class="user-name">{{ user.name }}</span>
+                <span class="user-id">#{{ user.id }}</span>
+              </div>
+            </div>
+          </td>
+          <td>{{ user.email }}</td>
+          <td>
+              <span class="role-badge" [class]="'role-' + user.role">
+                {{ getRoleLabel(user.role) }}
+              </span>
+          </td>
+          <td>
+              <span class="status-badge" [class]="'status-' + user.status">
+                {{ getStatusLabel(user.status) }}
+              </span>
+          </td>
+          <td>{{ formatDate(user.createdAt) }}</td>
+          <td>
+              <span [class.recent]="isRecentLogin(user.lastLogin)">
+                {{ formatDate(user.lastLogin) }}
+              </span>
+          </td>
+          <td>
+            <div class="action-buttons">
+              <button class="btn-icon btn-view"
+                      (click)="viewUser(user)"
+                      title="Voir détails">
+                <i class="icon-eye"></i>
+              </button>
+              <button class="btn-icon btn-edit"
+                      (click)="editUser(user)"
+                      title="Modifier">
+                <i class="icon-edit"></i>
+              </button>
+              <button class="btn-icon btn-toggle"
+                      (click)="toggleUserStatus(user)"
+                      [title]="user.status === 'active' ? 'Bloquer' : 'Débloquer'">
+                <i [class]="user.status === 'active' ? 'icon-lock' : 'icon-unlock'"></i>
+              </button>
+              <button class="btn-icon btn-delete"
+                      (click)="deleteUser(user)"
+                      title="Supprimer">
+                <i class="icon-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+
+      <!-- Empty State -->
+      <div *ngIf="filteredUsers.length === 0" class="empty-state">
+        <div class="empty-icon">
+          <i class="icon-users"></i>
+        </div>
+        <h3>Aucun utilisateur trouvé</h3>
+        <p>Aucun utilisateur ne correspond à vos critères de recherche.</p>
+        <button class="btn-primary" (click)="resetFilters()">
+          Réinitialiser les filtres
+        </button>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination-container" *ngIf="filteredUsers.length > 0">
+      <div class="pagination-info">
+        Affichage de {{ (currentPage - 1) * itemsPerPage + 1 }} à
+        {{ Math.min(currentPage * itemsPerPage, filteredUsers.length) }}
+        sur {{ filteredUsers.length }} utilisateurs
+      </div>
+      <div class="pagination-controls">
+        <select [(ngModel)]="itemsPerPage" (change)="onItemsPerPageChange()" class="items-select">
+          <option value="10">10 par page</option>
+          <option value="25">25 par page</option>
+          <option value="50">50 par page</option>
+          <option value="100">100 par page</option>
+        </select>
+        <div class="pagination-buttons">
+          <button class="btn-pagination"
+                  [disabled]="currentPage === 1"
+                  (click)="goToPage(1)">
+            ««
+          </button>
+          <button class="btn-pagination"
+                  [disabled]="currentPage === 1"
+                  (click)="goToPage(currentPage - 1)">
+            ‹
+          </button>
+          <span class="page-info">Page {{ currentPage }} sur {{ totalPages }}</span>
+          <button class="btn-pagination"
+                  [disabled]="currentPage === totalPages"
+                  (click)="goToPage(currentPage + 1)">
+            ›
+          </button>
+          <button class="btn-pagination"
+                  [disabled]="currentPage === totalPages"
+                  (click)="goToPage(totalPages)">
+            »»
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit User Modal -->
+<div class="modal-overlay" *ngIf="showUserModal" (click)="closeUserModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>{{ editingUser ? 'Modifier l\'utilisateur' : 'Ajouter un utilisateur' }}</h2>
+      <button class="btn-close" (click)="closeUserModal()">
+        <i class="icon-x"></i>
+      </button>
+    </div>
+
+    <form class="modal-body" (ngSubmit)="saveUser()">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="userName">Nom complet *</label>
+          <input type="text"
+                 id="userName"
+                 [(ngModel)]="userForm.name"
+                 name="name"
+                 class="form-input"
+                 required>
+        </div>
+
+        <div class="form-group">
+          <label for="userEmail">Email *</label>
+          <input type="email"
+                 id="userEmail"
+                 [(ngModel)]="userForm.email"
+                 name="email"
+                 class="form-input"
+                 required>
+        </div>
+
+        <div class="form-group">
+          <label for="userRole">Rôle *</label>
+          <select id="userRole"
+                  [(ngModel)]="userForm.role"
+                  name="role"
+                  class="form-select"
+                  required>
+            <option value="">Sélectionner un rôle</option>
+            <option value="student">Étudiant</option>
+            <option value="teacher">Enseignant</option>
+            <option value="admin">Administrateur</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="userStatus">Statut</label>
+          <select id="userStatus"
+                  [(ngModel)]="userForm.status"
+                  name="status"
+                  class="form-select">
+            <option value="active">Actif</option>
+            <option value="inactive">Inactif</option>
+            <option value="blocked">Bloqué</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group" *ngIf="!editingUser">
+        <label for="userPassword">Mot de passe temporaire</label>
+        <input type="password"
+               id="userPassword"
+               [(ngModel)]="userForm.password"
+               name="password"
+               class="form-input"
+               placeholder="Laisser vide pour générer automatiquement">
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" (click)="closeUserModal()">
+          Annuler
+        </button>
+        <button type="submit" class="btn-primary">
+          {{ editingUser ? 'Mettre à jour' : 'Créer l\'utilisateur' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

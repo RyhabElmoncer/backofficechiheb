@@ -1,0 +1,535 @@
+<div class="manage-videos-container">
+  <!-- Header Section -->
+  <div class="page-header">
+    <div class="header-left">
+      <h1>Gestion des Vidéos</h1>
+      <p class="subtitle">Gérez toutes les vidéos de votre plateforme d'apprentissage</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-secondary" (click)="exportVideos()">
+        <i class="icon-download"></i>
+        Exporter
+      </button>
+      <button class="btn-primary" (click)="openAddVideoModal()">
+        <i class="icon-plus"></i>
+        Ajouter une vidéo
+      </button>
+    </div>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon purple">
+        <i class="icon-video"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ totalVideos }}</h3>
+        <p>Total vidéos</p>
+        <small class="positive">+15 cette semaine</small>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green">
+        <i class="icon-play"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ publishedVideos }}</h3>
+        <p>Vidéos publiées</p>
+        <small class="positive">{{ Math.round((publishedVideos / totalVideos) * 100) }}% du total</small>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon yellow">
+        <i class="icon-clock"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ pendingVideos }}</h3>
+        <p>En attente</p>
+        <small class="neutral">À réviser</small>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon blue">
+        <i class="icon-eye"></i>
+      </div>
+      <div class="stat-content">
+        <h3>{{ formatViews(totalViews) }}</h3>
+        <p>Vues totales</p>
+        <small class="positive">+25% ce mois</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters Section -->
+  <div class="filters-section">
+    <div class="search-box">
+      <i class="icon-search"></i>
+      <input
+        type="text"
+        placeholder="Rechercher une vidéo..."
+        [(ngModel)]="searchTerm"
+        (input)="filterVideos()"
+        class="search-input">
+    </div>
+    <div class="filter-controls">
+      <select [(ngModel)]="statusFilter" (change)="filterVideos()" class="filter-select">
+        <option value="">Tous les statuts</option>
+        <option value="published">Publié</option>
+        <option value="draft">Brouillon</option>
+        <option value="pending">En attente</option>
+        <option value="private">Privé</option>
+      </select>
+      <select [(ngModel)]="categoryFilter" (change)="filterVideos()" class="filter-select">
+        <option value="">Toutes les catégories</option>
+        <option value="programming">Programmation</option>
+        <option value="design">Design</option>
+        <option value="marketing">Marketing</option>
+        <option value="business">Business</option>
+        <option value="language">Langues</option>
+      </select>
+      <select [(ngModel)]="durationFilter" (change)="filterVideos()" class="filter-select">
+        <option value="">Toutes durées</option>
+        <option value="short">Courte (< 10 min)</option>
+        <option value="medium">Moyenne (10-30 min)</option>
+        <option value="long">Longue (> 30 min)</option>
+      </select>
+      <button class="btn-filter" (click)="resetFilters()">
+        <i class="icon-refresh"></i>
+        Réinitialiser
+      </button>
+    </div>
+  </div>
+
+  <!-- View Toggle -->
+  <div class="view-controls">
+    <div class="view-toggle">
+      <button
+        class="toggle-btn"
+        [class.active]="viewMode === 'grid'"
+        (click)="setViewMode('grid')">
+        <i class="icon-grid"></i>
+        Grille
+      </button>
+      <button
+        class="toggle-btn"
+        [class.active]="viewMode === 'list'"
+        (click)="setViewMode('list')">
+        <i class="icon-list"></i>
+        Liste
+      </button>
+    </div>
+    <div class="results-info">
+      {{ filteredVideos.length }} vidéo(s) trouvée(s)
+    </div>
+  </div>
+
+  <!-- Videos Display -->
+  <div class="videos-container">
+    <!-- Grid View -->
+    <div *ngIf="viewMode === 'grid'" class="videos-grid">
+      <div *ngFor="let video of paginatedVideos; trackBy: trackByVideoId" class="video-card">
+        <div class="video-thumbnail">
+          <img [src]="video.thumbnail" [alt]="video.title" class="thumbnail-img">
+          <div class="video-overlay">
+            <button class="play-btn" (click)="playVideo(video)">
+              <i class="icon-play-large"></i>
+            </button>
+            <div class="video-duration">{{ formatDuration(video.duration) }}</div>
+          </div>
+          <div class="video-actions">
+            <input type="checkbox"
+                   [checked]="isSelected(video.id)"
+                   (change)="toggleVideoSelection(video.id)"
+                   class="video-checkbox">
+          </div>
+        </div>
+
+        <div class="video-info">
+          <h3 class="video-title" [title]="video.title">{{ video.title }}</h3>
+          <p class="video-description">{{ truncateText(video.description, 80) }}</p>
+
+          <div class="video-meta">
+            <span class="video-category">{{ video.category }}</span>
+            <span class="video-views">{{ formatViews(video.views) }} vues</span>
+          </div>
+
+          <div class="video-stats">
+            <div class="stat-item">
+              <i class="icon-calendar"></i>
+              <span>{{ formatDate(video.createdAt) }}</span>
+            </div>
+            <div class="stat-item">
+              <i class="icon-user"></i>
+              <span>{{ video.author }}</span>
+            </div>
+            <div class="stat-item">
+              <span class="status-badge" [class]="'status-' + video.status">
+                {{ getStatusLabel(video.status) }}
+              </span>
+            </div>
+          </div>
+
+          <div class="card-actions">
+            <button class="btn-icon btn-view" (click)="viewVideo(video)" title="Voir">
+              <i class="icon-eye"></i>
+            </button>
+            <button class="btn-icon btn-edit" (click)="editVideo(video)" title="Modifier">
+              <i class="icon-edit"></i>
+            </button>
+            <button class="btn-icon btn-share" (click)="shareVideo(video)" title="Partager">
+              <i class="icon-share"></i>
+            </button>
+            <button class="btn-icon btn-delete" (click)="deleteVideo(video)" title="Supprimer">
+              <i class="icon-trash"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- List View -->
+    <div *ngIf="viewMode === 'list'" class="videos-table-container">
+      <div class="table-header">
+        <h3>Liste des Vidéos ({{ filteredVideos.length }})</h3>
+        <div class="table-actions">
+          <button class="btn-outline" (click)="selectAll()">
+            {{ allSelected ? 'Désélectionner tout' : 'Sélectionner tout' }}
+          </button>
+          <button class="btn-danger" (click)="deleteSelected()" [disabled]="selectedVideos.length === 0">
+            Supprimer sélectionnés ({{ selectedVideos.length }})
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="videos-table">
+          <thead>
+          <tr>
+            <th>
+              <input type="checkbox" [checked]="allSelected" (change)="toggleSelectAll()">
+            </th>
+            <th>Vidéo</th>
+            <th (click)="sortBy('title')" class="sortable">
+              Titre
+              <i class="sort-icon" [class.active]="sortField === 'title'"></i>
+            </th>
+            <th>Catégorie</th>
+            <th>Statut</th>
+            <th (click)="sortBy('views')" class="sortable">
+              Vues
+              <i class="sort-icon" [class.active]="sortField === 'views'"></i>
+            </th>
+            <th (click)="sortBy('duration')" class="sortable">
+              Durée
+              <i class="sort-icon" [class.active]="sortField === 'duration'"></i>
+            </th>
+            <th (click)="sortBy('createdAt')" class="sortable">
+              Date création
+              <i class="sort-icon" [class.active]="sortField === 'createdAt'"></i>
+            </th>
+            <th>Actions</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr *ngFor="let video of paginatedVideos; trackBy: trackByVideoId"
+              [class.selected]="isSelected(video.id)">
+            <td>
+              <input type="checkbox"
+                     [checked]="isSelected(video.id)"
+                     (change)="toggleVideoSelection(video.id)">
+            </td>
+            <td>
+              <div class="video-cell">
+                <img [src]="video.thumbnail"
+                     [alt]="video.title"
+                     class="table-thumbnail">
+                <button class="table-play-btn" (click)="playVideo(video)">
+                  <i class="icon-play"></i>
+                </button>
+              </div>
+            </td>
+            <td>
+              <div class="title-cell">
+                <span class="video-title-text" [title]="video.title">{{ video.title }}</span>
+                <span class="video-author">Par {{ video.author }}</span>
+              </div>
+            </td>
+            <td>
+                <span class="category-badge" [class]="'category-' + video.category">
+                  {{ getCategoryLabel(video.category) }}
+                </span>
+            </td>
+            <td>
+                <span class="status-badge" [class]="'status-' + video.status">
+                  {{ getStatusLabel(video.status) }}
+                </span>
+            </td>
+            <td class="views-cell">{{ formatViews(video.views) }}</td>
+            <td class="duration-cell">{{ formatDuration(video.duration) }}</td>
+            <td class="date-cell">{{ formatDate(video.createdAt) }}</td>
+            <td>
+              <div class="action-buttons">
+                <button class="btn-icon btn-view"
+                        (click)="viewVideo(video)"
+                        title="Voir détails">
+                  <i class="icon-eye"></i>
+                </button>
+                <button class="btn-icon btn-edit"
+                        (click)="editVideo(video)"
+                        title="Modifier">
+                  <i class="icon-edit"></i>
+                </button>
+                <button class="btn-icon btn-share"
+                        (click)="shareVideo(video)"
+                        title="Partager">
+                  <i class="icon-share"></i>
+                </button>
+                <button class="btn-icon btn-delete"
+                        (click)="deleteVideo(video)"
+                        title="Supprimer">
+                  <i class="icon-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+          </tbody>
+        </table>
+
+        <!-- Empty State -->
+        <div *ngIf="filteredVideos.length === 0" class="empty-state">
+          <div class="empty-icon">
+            <i class="icon-video-off"></i>
+          </div>
+          <h3>Aucune vidéo trouvée</h3>
+          <p>Aucune vidéo ne correspond à vos critères de recherche.</p>
+          <button class="btn-primary" (click)="resetFilters()">
+            Réinitialiser les filtres
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination-container" *ngIf="filteredVideos.length > 0">
+      <div class="pagination-info">
+        Affichage de {{ (currentPage - 1) * itemsPerPage + 1 }} à
+        {{ Math.min(currentPage * itemsPerPage, filteredVideos.length) }}
+        sur {{ filteredVideos.length }} vidéo(s)
+      </div>
+      <div class="pagination-controls">
+        <select [(ngModel)]="itemsPerPage" (change)="onItemsPerPageChange()" class="items-select">
+          <option value="12">12 par page</option>
+          <option value="24">24 par page</option>
+          <option value="48">48 par page</option>
+          <option value="96">96 par page</option>
+        </select>
+        <div class="pagination-buttons">
+          <button class="btn-pagination"
+                  [disabled]="currentPage === 1"
+                  (click)="goToPage(1)">
+            ««
+          </button>
+          <button class="btn-pagination"
+                  [disabled]="currentPage === 1"
+                  (click)="goToPage(currentPage - 1)">
+            ‹
+          </button>
+          <span class="page-info">Page {{ currentPage }} sur {{ totalPages }}</span>
+          <button class="btn-pagination"
+                  [disabled]="currentPage === totalPages"
+                  (click)="goToPage(currentPage + 1)">
+            ›
+          </button>
+          <button class="btn-pagination"
+                  [disabled]="currentPage === totalPages"
+                  (click)="goToPage(totalPages)">
+            »»
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Video Modal -->
+<div class="modal-overlay" *ngIf="showVideoModal" (click)="closeVideoModal()">
+  <div class="modal-content video-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>{{ editingVideo ? 'Modifier la vidéo' : 'Ajouter une vidéo' }}</h2>
+      <button class="btn-close" (click)="closeVideoModal()">
+        <i class="icon-x"></i>
+      </button>
+    </div>
+
+    <form class="modal-body" (ngSubmit)="saveVideo()">
+      <div class="form-sections">
+        <!-- Basic Information -->
+        <div class="form-section">
+          <h3 class="section-title">Informations de base</h3>
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label for="videoTitle">Titre de la vidéo *</label>
+              <input type="text"
+                     id="videoTitle"
+                     [(ngModel)]="videoForm.title"
+                     name="title"
+                     class="form-input"
+                     required
+                     placeholder="Entrez le titre de la vidéo">
+            </div>
+
+            <div class="form-group full-width">
+              <label for="videoDescription">Description</label>
+              <textarea id="videoDescription"
+                        [(ngModel)]="videoForm.description"
+                        name="description"
+                        class="form-textarea"
+                        rows="4"
+                        placeholder="Décrivez le contenu de la vidéo..."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="videoCategory">Catégorie *</label>
+              <select id="videoCategory"
+                      [(ngModel)]="videoForm.category"
+                      name="category"
+                      class="form-select"
+                      required>
+                <option value="">Sélectionner une catégorie</option>
+                <option value="programming">Programmation</option>
+                <option value="design">Design</option>
+                <option value="marketing">Marketing</option>
+                <option value="business">Business</option>
+                <option value="language">Langues</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="videoStatus">Statut</label>
+              <select id="videoStatus"
+                      [(ngModel)]="videoForm.status"
+                      name="status"
+                      class="form-select">
+                <option value="draft">Brouillon</option>
+                <option value="pending">En attente</option>
+                <option value="published">Publié</option>
+                <option value="private">Privé</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Media Files -->
+        <div class="form-section">
+          <h3 class="section-title">Fichiers média</h3>
+          <div class="media-uploads">
+            <div class="upload-group">
+              <label>Fichier vidéo *</label>
+              <div class="file-upload-area" (click)="triggerVideoUpload()">
+                <input #videoFileInput
+                       type="file"
+                       accept="video/*"
+                       (change)="onVideoFileSelected($event)"
+                       style="display: none;">
+                <div class="upload-content">
+                  <i class="icon-video-upload"></i>
+                  <p>Cliquez pour sélectionner le fichier vidéo</p>
+                  <small>Formats supportés: MP4, AVI, MOV (Max 500MB)</small>
+                </div>
+              </div>
+              <div *ngIf="videoForm.videoFile" class="file-info">
+                <span>{{ videoForm.videoFile.name }}</span>
+                <button type="button" (click)="removeVideoFile()" class="remove-file">
+                  <i class="icon-x"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="upload-group">
+              <label>Miniature</label>
+              <div class="file-upload-area" (click)="triggerThumbnailUpload()">
+                <input #thumbnailFileInput
+                       type="file"
+                       accept="image/*"
+                       (change)="onThumbnailFileSelected($event)"
+                       style="display: none;">
+                <div class="upload-content">
+                  <i class="icon-image"></i>
+                  <p>Cliquez pour sélectionner la miniature</p>
+                  <small>Formats: JPG, PNG (Recommandé: 1280x720px)</small>
+                </div>
+              </div>
+              <div *ngIf="videoForm.thumbnailFile" class="file-info">
+                <span>{{ videoForm.thumbnailFile.name }}</span>
+                <button type="button" (click)="removeThumbnailFile()" class="remove-file">
+                  <i class="icon-x"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Additional Settings -->
+        <div class="form-section">
+          <h3 class="section-title">Paramètres additionnels</h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="videoDuration">Durée (minutes)</label>
+              <input type="number"
+                     id="videoDuration"
+                     [(ngModel)]="videoForm.duration"
+                     name="duration"
+                     class="form-input"
+                     min="0"
+                     step="0.1"
+                     placeholder="0.0">
+            </div>
+
+            <div class="form-group">
+              <label for="videoTags">Tags</label>
+              <input type="text"
+                     id="videoTags"
+                     [(ngModel)]="videoForm.tags"
+                     name="tags"
+                     class="form-input"
+                     placeholder="tag1, tag2, tag3">
+              <small class="form-help">Séparez les tags par des virgules</small>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="checkbox-group">
+              <input type="checkbox"
+                     id="allowComments"
+                     [(ngModel)]="videoForm.allowComments"
+                     name="allowComments"
+                     class="form-checkbox">
+              <label for="allowComments">Autoriser les commentaires</label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="checkbox-group">
+              <input type="checkbox"
+                     id="allowDownload"
+                     [(ngModel)]="videoForm.allowDownload"
+                     name="allowDownload"
+                     class="form-checkbox">
+              <label for="allowDownload">Autoriser le téléchargement</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" (click)="closeVideoModal()">
+          Annuler
+        </button>
+        <button type="submit" class="btn-primary">
+          {{ editingVideo ? 'Mettre à jour' : 'Créer la vidéo' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

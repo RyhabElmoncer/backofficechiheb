@@ -1,1 +1,182 @@
-<p>dashboard works!</p>
+<div class="dashboard-container">
+  <!-- Sidebar Menu -->
+  <aside class="sidebar">
+    <div class="logo-section">
+      <div class="logo">
+        <div class="logo-icon">
+          <div class="graduation-cap"></div>
+          <div class="gear"></div>
+        </div>
+        <span class="logo-text">HLC TECH</span>
+      </div>
+    </div>
+
+    <nav class="nav-menu">
+      <ul>
+        <li class="nav-item" [class.active]="activeMenu === 'dashboard'" (click)="setActiveMenu('dashboard')">
+          <i class="icon-dashboard"></i>
+          <span>Tableau de bord</span>
+        </li>
+        <li class="nav-item" [class.active]="activeMenu === 'users'" (click)="setActiveMenu('users')">
+          <i class="icon-users"></i>
+          <span>Gérer les utilisateurs</span>
+        </li>
+        <li class="nav-item" [class.active]="activeMenu === 'videos'" (click)="setActiveMenu('videos')">
+          <i class="icon-video"></i>
+          <span>Gérer les vidéos</span>
+        </li>
+        <li class="nav-item" [class.active]="activeMenu === 'courses'" (click)="setActiveMenu('courses')">
+          <i class="icon-book"></i>
+          <span>Cours</span>
+        </li>
+        <li class="nav-item" [class.active]="activeMenu === 'analytics'" (click)="setActiveMenu('analytics')">
+          <i class="icon-chart"></i>
+          <span>Analytiques</span>
+        </li>
+        <li class="nav-item" [class.active]="activeMenu === 'settings'" (click)="setActiveMenu('settings')">
+          <i class="icon-settings"></i>
+          <span>Paramètres</span>
+        </li>
+      </ul>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="logout-btn" (click)="logout()">
+        <i class="icon-logout"></i>
+        <span>Déconnexion</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <header class="top-header">
+      <div class="header-left">
+        <button class="menu-toggle" (click)="toggleSidebar()">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+        <h1>{{ getPageTitle() }}</h1>
+      </div>
+      <div class="header-right">
+        <div class="user-profile">
+          <img src="https://via.placeholder.com/40" alt="Profile" class="profile-img">
+          <span class="username">Admin</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="content-area">
+      <!-- Dashboard Content -->
+      <div *ngIf="activeMenu === 'dashboard'" class="dashboard-content">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon purple">
+              <i class="icon-users"></i>
+            </div>
+            <div class="stat-info">
+              <h3>1,245</h3>
+              <p>Utilisateurs totaux</p>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon yellow">
+              <i class="icon-video"></i>
+            </div>
+            <div class="stat-info">
+              <h3>856</h3>
+              <p>Vidéos disponibles</p>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon purple">
+              <i class="icon-book"></i>
+            </div>
+            <div class="stat-info">
+              <h3>124</h3>
+              <p>Cours actifs</p>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon yellow">
+              <i class="icon-chart"></i>
+            </div>
+            <div class="stat-info">
+              <h3>89%</h3>
+              <p>Taux de satisfaction</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="content-grid">
+          <div class="content-card">
+            <h3>Activité récente</h3>
+            <div class="activity-list">
+              <div class="activity-item">
+                <div class="activity-icon">
+                  <i class="icon-user-plus"></i>
+                </div>
+                <div class="activity-content">
+                  <p><strong>Nouveau utilisateur inscrit</strong></p>
+                  <small>Il y a 5 minutes</small>
+                </div>
+              </div>
+              <div class="activity-item">
+                <div class="activity-icon">
+                  <i class="icon-video-upload"></i>
+                </div>
+                <div class="activity-content">
+                  <p><strong>Nouvelle vidéo uploadée</strong></p>
+                  <small>Il y a 1 heure</small>
+                </div>
+              </div>
+              <div class="activity-item">
+                <div class="activity-icon">
+                  <i class="icon-book-open"></i>
+                </div>
+                <div class="activity-content">
+                  <p><strong>Cours mis à jour</strong></p>
+                  <small>Il y a 3 heures</small>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="content-card">
+            <h3>Graphique des performances</h3>
+            <div class="chart-placeholder">
+              <p>Graphique des performances ici</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Users Management -->
+      <div *ngIf="activeMenu === 'users'" class="users-content">
+        <app-manage-users></app-manage-users>
+      </div>
+
+      <!-- Videos Management -->
+      <div *ngIf="activeMenu === 'videos'" class="videos-content">
+        <app-manage-videos></app-manage-videos>
+      </div>
+
+      <!-- Other content sections -->
+      <div *ngIf="activeMenu === 'courses'" class="courses-content">
+        <h2>Gestion des cours</h2>
+        <p>Contenu des cours à implémenter</p>
+      </div>
+
+      <div *ngIf="activeMenu === 'analytics'" class="analytics-content">
+        <h2>Analytiques</h2>
+        <p>Graphiques et statistiques à implémenter</p>
+      </div>
+
+      <div *ngIf="activeMenu === 'settings'" class="settings-content">
+        <h2>Paramètres</h2>
+        <p>Paramètres de l'application à implémenter</p>
+      </div>
+    </div>
+  </main>
+</div>
